@@ -409,7 +409,9 @@ def cmd_add(args) -> None:
     overrides = load_overrides(args.overrides)
     photos = vault.manifest["photos"]
     known_hash = {p.get("src") for p in photos}
-    known_moment = {(p["t"], round(p["lat"], 4), round(p["lng"], 4)) for p in photos if p.get("t")}
+    # the same photo exported twice keeps its file name and capture time;
+    # two shots taken in the same second have different names, so both stay
+    known_moment = {(p.get("name", "").lower(), p["t"]) for p in photos if p.get("t")}
 
     added, no_location, duplicates, skipped, failed = [], [], [], [], []
     pending = []  # entries needing a place name
@@ -458,7 +460,7 @@ def cmd_add(args) -> None:
             if "lat" not in entry:
                 no_location.append(path.name)
                 continue
-            moment = (entry["t"], round(entry["lat"], 4), round(entry["lng"], 4))
+            moment = (Path(path.name).name.lower(), entry["t"])
             if entry["t"] and moment in known_moment:
                 duplicates.append(path.name)
                 continue
