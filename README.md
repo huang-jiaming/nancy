@@ -38,6 +38,7 @@ Other commands:
 ```sh
 python3 tools/build.py list
 python3 tools/build.py remove IMG_1234.HEIC
+python3 tools/build.py rename "San Bruno" "SFO"   # also applies to future photos
 python3 tools/build.py title "Every place we've met"
 python3 tools/build.py rekey        # change the passphrase
 ```

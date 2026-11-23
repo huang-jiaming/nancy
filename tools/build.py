@@ -17,6 +17,7 @@ Usage
   python3 tools/build.py add photos/ --overrides tools/overrides.json
   python3 tools/build.py list
   python3 tools/build.py remove IMG_1234.HEIC
+  python3 tools/build.py rename "San Bruno" "SFO"
   python3 tools/build.py title "Every place we've met"
   python3 tools/build.py rekey            # change the passphrase
 
@@ -476,7 +477,9 @@ def cmd_add(args) -> None:
             added.append(entry)
 
     # name every new photo's place; values set by overrides win
+    aliases = vault.manifest.get("aliases", {})
     for entry, names in zip(added, place_names([(e["lat"], e["lng"]) for e in added])):
+        names["place"] = aliases.get(names["place"], names["place"])
         if names.get("region") == names.get("place"):
             names["region"] = ""
         for k, v in names.items():
@@ -534,6 +537,18 @@ def cmd_remove(args) -> None:
     print(f"Removed {len(gone)}; {len(keep)} left.")
 
 
+def cmd_rename(args) -> None:
+    vault = Vault(Path(args.data))
+    vault.manifest.setdefault("aliases", {})[args.old] = args.new
+    n = 0
+    for p in vault.manifest["photos"]:
+        if p.get("place") == args.old:
+            p["place"] = args.new
+            n += 1
+    vault.save()
+    print(f"Renamed {args.old!r} to {args.new!r} on {n} photo{'s' if n != 1 else ''}; new photos there will use it too.")
+
+
 def cmd_title(args) -> None:
     vault = Vault(Path(args.data))
     vault.manifest["title"] = args.title
@@ -569,6 +584,11 @@ def main() -> None:
     r = sub.add_parser("remove", help="remove photos by file name or id")
     r.add_argument("names", nargs="+")
     r.set_defaults(func=cmd_remove)
+
+    n = sub.add_parser("rename", help="rename a place, now and for future photos")
+    n.add_argument("old")
+    n.add_argument("new")
+    n.set_defaults(func=cmd_rename)
 
     t = sub.add_parser("title", help="change the title shown on the map")
     t.add_argument("title")
